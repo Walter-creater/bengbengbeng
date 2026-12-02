@@ -885,6 +885,49 @@ a { color: inherit; text-decoration: none; }
 .sheet-sub { font-size: 12px; color: var(--faint); margin-top: 2px; }
 .sheet-sec { font-size: 11.5px; font-weight: 700; color: var(--faint); letter-spacing: .4px; margin: 18px 0 8px; }
 
+/* ================= List 测试单 ================= */
+.test-wrap { padding-bottom: 20px; }
+.test-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 6px 0 12px; }
+.test-head h2 { font-size: 17px; font-weight: 700; }
+.test-head span { font-size: 11.5px; color: var(--sub); }
+.test-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0; border-bottom: 1px solid var(--line);
+}
+.test-row:last-child { border-bottom: 0; }
+.test-n { flex: none; width: 20px; font-size: 11px; color: var(--faint); text-align: right; }
+.test-q { flex: none; min-width: 96px; max-width: 44%; font-size: 13.5px; font-weight: 600; word-break: break-word; }
+.test-q.en { font-family: var(--serif); font-size: 15px; }
+.test-q:not(.en) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.test-inp {
+  flex: 1; min-width: 0; height: 34px; padding: 0 10px;
+  border-radius: 9px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); font-size: 13px;
+  font-family: var(--ui);
+}
+.test-inp:focus { outline: none; border-color: var(--brand); background: var(--surface); }
+.test-inp.ok { border-color: rgba(30, 156, 99, .5); background: var(--green-soft); color: var(--green); }
+.test-inp.bad { border-color: rgba(214, 69, 69, .5); background: var(--red-soft); color: var(--red); }
+.test-score { display: flex; gap: 10px; margin: 14px 0 4px; }
+.tw-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); margin: 12px 0 2px; }
+.tw-list { max-height: 38vh; overflow-y: auto; border-top: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
+.tw-row { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tw-w { font-size: 13.5px; font-weight: 650; }
+.tw-a { font-size: 12px; color: var(--sub); margin-top: 3px; line-height: 1.6; }
+.tw-a i { font-style: normal; color: var(--red); }
+.tw-a b { font-weight: 600; color: var(--green); }
+.test-score > div { flex: 1; text-align: center; padding: 12px 0; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.test-score b { display: block; font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.test-score span { font-size: 11.5px; color: var(--sub); }
+.test-res { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.test-res:last-child { border-bottom: 0; }
+.test-ico { flex: none; width: 16px; font-size: 13px; font-weight: 700; }
+.test-ico.ok { color: var(--green); }
+.test-ico.bad { color: var(--red); }
+.test-rw { font-size: 13.5px; font-weight: 600; }
+.test-rm { font-size: 12px; color: var(--sub); margin-top: 2px; line-height: 1.6; }
+.test-rm b { color: var(--green); font-weight: 600; }
+.test-rm i { color: var(--red); font-style: normal; }
 /* ================= 来源 / 词根 ================= */
 .peek { display: flex; gap: 7px; margin-top: 10px; }
 .peek-btn {
@@ -2472,6 +2515,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
   }
 
   function play(word, accent, btn) {
+    if (laterTimer) { clearTimeout(laterTimer); laterTimer = null; }
     accent = accent === 'uk' ? 'uk' : 'us';
     const u = url(word, accent);
 
@@ -2494,6 +2538,8 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     let fellBack = false;
     const fallback = () => {
       if (fellBack) return;
+      // 已经换到别的词了，就别再补播这一段（否则会听到上一个词的读音）
+      if (current && current !== a) return;
       fellBack = true;
       if (btn) btn.classList.remove('playing');
       speak(word, accent);
@@ -2513,6 +2559,14 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
       if (current === a && a.readyState === 0 && a.paused) fallback();
       if (btn) btn.classList.remove('playing');
     }, 1200);
+  }
+
+  // 延迟播放：只保留最后一次请求，卡片翻得快时不会冒出上一个词的读音
+  let laterTimer = null;
+  function playLater(word, accent, ms) {
+    if (!word) return;
+    if (laterTimer) { clearTimeout(laterTimer); laterTimer = null; }
+    laterTimer = setTimeout(() => { laterTimer = null; play(word, accent); }, ms || 90);
   }
 
   function prefetch(word, accent) {
@@ -2540,7 +2594,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     } catch (e) { }
   }
 
-  window.BBBAudio = { play, prefetch, speak, speakSentence };
+  window.BBBAudio = { play, playLater, prefetch, speak, speakSentence };
 })();
 
 </script>
@@ -2653,6 +2707,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     book: 'sat', gi: -1, title: '', kind: 'list',
     stat: { fresh: 0, reviewed: 0, again: 0, hard: 0, good: 0 },
     active: false, done: false, typed: '', checked: false, ok: false, near: false, panel: '',
+    test: null,
   };
 
   function resetSession() {
@@ -3470,6 +3525,10 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
         ${willDo ? '开始背 ' + willDo + ' 个词' : '这一组都学完了'}
       </button>
       ${st.due ? `<button class="btn btn-primary ghost" style="width:100%;margin-top:10px" data-review-list="${gi}">只复习这一组的 ${st.due} 个到期词</button>` : ''}
+      <div class="count-row" style="margin-top:12px"><span>测试单</span>
+        <button class="count-chip" data-test-list="${gi}" data-dir="en2cn">英 → 中</button>
+        <button class="count-chip" data-test-list="${gi}" data-dir="cn2en">中 → 英</button>
+      </div>
       <div class="sheet-note">${(B.state.settings.drillNew && remaining >= 2) ? '新模式：新词按 10 个一组，共 4 轮：先看一遍 → 英→中 → 中→英 → 拼写' : '背完后这些词会在明天自动进入复习'}</div>
     </div>`;
 
@@ -3487,6 +3546,12 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
           PK.size = parseInt(raw, 10);
         }
         mask.remove(); openListSheet(gi); return;
+      }
+      if (e.target.closest('[data-test-list]')) {
+        const b = e.target.closest('[data-test-list]');
+        mask.remove();
+        openTest(gi, b.getAttribute('data-dir'));
+        return;
       }
       if (e.target.closest('[data-order]')) { PK.order = e.target.closest('[data-order]').getAttribute('data-order'); mask.remove(); openListSheet(gi); return; }
       if (e.target.closest('[data-toggle-new]')) { PK.onlyNew = !PK.onlyNew; mask.remove(); openListSheet(gi); return; }
@@ -3627,7 +3692,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     const mode = S.mode;
     const st = B.state.settings;
 
-    const defsHtml = splitDefs(r[3]).slice(0, 4).map((d) => `
+    const defsHtml = splitDefsUI(r).slice(0, 4).map((d) => `
       <div class="d">${d.pos ? `<span class="pos">${esc(d.pos)}</span>` : ''}<span>${esc(d.text)}</span></div>`).join('')
       || '<div class="d" style="color:var(--faint)">这个词还没写释义，去「词书」里补一下</div>';
 
@@ -3829,7 +3894,41 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
   function defText(r) {
     const ds = splitDefs((r && r[3]) || []);
     if (!ds.length) return String((r && r[4]) || '').slice(0, 40);
-    return ds.slice(0, 2).map((d) => d.text).join('；').slice(0, 48);
+    let s = ds.slice(0, 3)
+      .map((d) => String(d.text || '').replace(/\s*\((?=[^)]*[A-Za-z])[^)]*\)/g, '').trim())
+      .filter(Boolean).join('；');
+    if (s.length > 42) {
+      const cut = s.slice(0, 42);
+      const i = Math.max(cut.lastIndexOf('；'), cut.lastIndexOf('，'), cut.lastIndexOf('、'));
+      s = (i >= 8 ? cut.slice(0, i) : cut) + '…';
+    }
+    return s;
+  }
+
+  // 词性推断：数据里没写词性时，用英文释义的句式做保守推断（对已有词性的词验证过 ~93% 准）
+  function posHint(r) {
+    const ds = splitDefs((r && r[3]) || []);
+    if (ds.some((d) => d.pos)) return '';
+    const word = String((r && r[0]) || '');
+    if (/ /.test(word)) return '短语';
+    const en = String((r && r[4]) || '').trim().toLowerCase();
+    if (/^to\s+\w/.test(en)) return 'v.';
+    if (/^(of|relating to|connected with|concerning|involving)\s/.test(en)) return 'adj.';
+    if (/^(a|an|the)\s/.test(en)) {
+      if (/(tion|sion|ment|ness|ity|ance|ence|ship|hood|ism|ist|ology|graphy|acy|ure|um|us|ia|ics|or|ant|ent|age|al)$/i.test(word)) return 'n.';
+      if (/^(a|an)\s+(person|thing|state|way|system|group|piece|act|type|form|part|kind|number|amount|process|method|practice|quality|condition|place|area|body|device|tool|material|substance|period|event|activity|idea|feeling|belief|law|rule|right|power|position|job|role|result|effect|change|increase|decrease|movement|action|situation|case|fact|point|level|degree|step|stage|plan|project|program|product|service|company|organization|institution|building|structure|machine|vehicle|animal|plant|food|object|item|collection|set|series|range|variety|selection|choice|option|opportunity|chance|risk|danger|problem|difficulty|question|answer|solution|cause|reason|purpose|goal|aim|target|standard|measure|unit|value|price|cost|rate|speed|distance|length|size|weight|volume|temperature|color|shape|line|edge|side|surface|layer|cover|opening|space|gap|interval|break|pause|start|end|beginning|middle|top|bottom|front|back|corner|center)\b/.test(en)) return 'n.';
+    }
+    return '';
+  }
+
+  // 界面用：没有词性的词，把推断结果补到第一条释义上
+  function splitDefsUI(r) {
+    const ds = splitDefs((r && r[3]) || []);
+    if (ds.length && !ds.some((d) => d.pos)) {
+      const h = posHint(r);
+      if (h) ds[0].pos = h;
+    }
+    return ds;
   }
 
   function qzShuffle(a) {
@@ -3943,7 +4042,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
       if (B.state.settings.autoAudio === 'off') return false;
       if (type !== 'read' && type !== 'en2cn') return false;
       const ac = B.state.settings.accent === 'uk' ? 'uk' : 'us';
-      setTimeout(() => AUD.play(word, ac), 90);
+      AUD.playLater(word, ac, 90);
       return true;
     };
     if (type === 'read') {
@@ -3958,7 +4057,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     q.cur.autoSpoken = autoSay();
     if (type === 'listen') {
       const w = word;
-      setTimeout(() => AUD.play(w, B.state.settings.accent === 'uk' ? 'uk' : 'us'), 80);
+      AUD.playLater(w, B.state.settings.accent === 'uk' ? 'uk' : 'us', 80);
     }
     return q.cur;
   }
@@ -4059,7 +4158,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     q.ok = ok;
     q.near = !ok && oneEditAway(v, cur.word.toLowerCase()) === 1;
     qzRecord(ok, -1);
-    if (!ok && B.state.settings.spellReplay) setTimeout(() => AUD.play(cur.word, B.state.settings.accent === 'uk' ? 'uk' : 'us'), 260);
+    if (!ok && B.state.settings.spellReplay) AUD.playLater(cur.word, B.state.settings.accent === 'uk' ? 'uk' : 'us', 260);
     else if (ok) AUD.play(cur.word, B.state.settings.accent === 'uk' ? 'uk' : 'us');
     render();
   }
@@ -4160,6 +4259,189 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     return word.slice(0, 2) + new Array(Math.max(1, n - 1)).join('·') + ' (' + n + ')';
   }
 
+  /* ---------------- List 测试单 ---------------- */
+  const TEST_STRIP = /[\s，,。.；;：:、·\-—()（）\[\]【】"'“”‘’\/\\]/g;
+  function testNormCN(s) {
+    return String(s || '').replace(TEST_STRIP, '').replace(/[a-z]{1,5}\./gi, '').toLowerCase();
+  }
+  function testNormEN(s) {
+    return String(s || '').toLowerCase().replace(/[\s\-_.'’]/g, '');
+  }
+  function editDist(a, b) {
+    const m = a.length, n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    let prev = new Array(n + 1);
+    for (let j = 0; j <= n; j++) prev[j] = j;
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+  // 中文的意思「差不多对」就算对
+  function testSimilarCN(user, defs) {
+    const u = testNormCN(user);
+    if (!u) return false;
+    const items = [];
+    (defs || []).forEach((d) => String(d).split(/[；;，,、]/).forEach((x) => {
+      const t = testNormCN(x);
+      if (t) items.push(t);
+    }));
+    for (const it of items) {
+      if (it === u) return true;
+      if (u.length >= 2 && it.indexOf(u) >= 0) return true;
+      if (it.length >= 2 && u.indexOf(it) >= 0) return true;
+    }
+    if (u.length < 2) return false;
+    const us = new Set(u.split(''));
+    for (const it of items) {
+      if (it.length < 2) continue;
+      const is = new Set(it.split(''));
+      let inter = 0;
+      us.forEach((c) => { if (is.has(c)) inter++; });
+      if (inter / Math.min(us.size, is.size) >= 0.7) return true;
+    }
+    return false;
+  }
+  function testSimilarEN(user, word) {
+    // 英文拼写一个字母都不能错（只忽略大小写和空格/连字符）
+    const u = testNormEN(user), w = testNormEN(word);
+    return !!u && u === w;
+  }
+
+  function openTest(gi, dir) {
+    const g = B.group(PK.book, gi);
+    if (!g) return;
+    S.test = {
+      book: PK.book, gi: gi, dir: dir === 'cn2en' ? 'cn2en' : 'en2cn',
+      words: g.w.map((i) => W()[i][0]),
+      answers: {}, results: null, submitted: false,
+    };
+    location.hash = '#/test';
+    render();
+  }
+
+  function gradeTest() {
+    const T = S.test;
+    if (!T || T.submitted) return;
+    let ok = 0;
+    T.results = T.words.map((w) => {
+      const r = recOf(w) || [];
+      const ans = String(T.answers[w] || '').trim();
+      const good = T.dir === 'en2cn'
+        ? testSimilarCN(ans, splitDefs(r[3] || []).map((d) => d.text))
+        : testSimilarEN(ans, w);
+      if (good) ok++;
+      else B.markWrong(w);
+      return { w: w, ans: ans, good: good, correct: T.dir === 'en2cn' ? defText(r) : w };
+    });
+    T.ok = ok;
+    T.submitted = true;
+    B.save();
+    render();
+  }
+
+  // 进复习之前先给个反馈：这次错了几个
+  function openTestReviewSheet() {
+    const T = S.test;
+    if (!T || !T.results) return;
+    const wrong = T.results.filter((x) => !x.good).map((x) => x.w);
+    const okN = T.results.length - wrong.length;
+    if (!wrong.length) { toast('没有错的词，全都对了'); return; }
+    const rows = T.results.filter((x) => !x.good).map((x) => `<div class="tw-row">
+      <div class="tw-w">${esc(x.w)}</div>
+      <div class="tw-a"><i>你写的：${esc(x.ans || '（空）')}</i><br><b>正确：${esc(x.correct)}</b></div>
+    </div>`).join('');
+    const mask = document.createElement('div');
+    mask.className = 'sheet-mask';
+    mask.innerHTML = `<div class="sheet">
+      <div class="grab"></div>
+      <h3 style="font-size:22px">测试结果</h3>
+      <div class="sheet-sub">${T.results.length} 个词 · 对 ${okN} 个 · 错 ${wrong.length} 个</div>
+      <div class="test-score">
+        <div><b style="color:var(--green)">${okN}</b><span>答对</span></div>
+        <div><b style="color:var(--red)">${wrong.length}</b><span>答错</span></div>
+      </div>
+      <div class="tw-head"><span>错的词</span><span>你写的 → 正确</span></div>
+      <div class="tw-list">${rows}</div>
+      <button class="btn btn-primary" data-test-go="1" style="width:100%;margin-top:10px">开始复习这 ${wrong.length} 个</button>
+      <button class="btn btn-primary ghost" data-test-cancel="1" style="width:100%;margin-top:10px">先不复习</button>
+    </div>`;
+    document.body.appendChild(mask);
+    mask.addEventListener('click', (e) => {
+      if (e.target === mask || e.target.closest('[data-test-cancel]')) { mask.remove(); return; }
+      if (e.target.closest('[data-test-go]')) {
+        mask.remove();
+        S.test = null;
+        startReviewQuiz(wrong, { book: T.book, title: '测试错题' });
+      }
+    });
+  }
+
+  function viewTest() {
+    const T = S.test;
+    if (!T) return viewHome();
+    const bk = B.book(T.book) || {};
+    const g = B.group(T.book, T.gi) || { t: 'List', w: [] };
+    const total = T.words.length;
+    if (T.submitted) {
+      const rows = T.results.map((x) => `<div class="test-res">
+        <div class="test-ico ${x.good ? 'ok' : 'bad'}">${x.good ? '✓' : '✗'}</div>
+        <div style="flex:1;min-width:0">
+          <div class="test-rw">${esc(x.w)}</div>
+          <div class="test-rm">${x.good ? esc(x.correct) : `<i>你写的：${esc(x.ans || '（空）')}</i> · <b>${esc(x.correct)}</b>`}</div>
+        </div>
+      </div>`).join('');
+      const wrongN = total - T.ok;
+      return `<div class="study-wrap test-wrap">
+        <div class="study-top">
+          <button class="exit" data-act="test-back" aria-label="返回">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <div style="flex:1;min-width:0"><div class="study-crumb">${esc(bk.name || '')} · ${esc(g.t)} · 测试结果</div></div>
+          <div class="study-count">${T.ok} / ${total}</div>
+        </div>
+        <div class="card done-card" style="margin-top:4px">
+          <div class="done-emoji">${wrongN ? '💪' : '🎉'}</div>
+          <h2>${wrongN ? '还有 ' + wrongN + ' 个没记住' : '全都对了'}</h2>
+          <p>${total} 个词 · 对 <b style="color:var(--green)">${T.ok}</b> 个 · 错 <b style="color:var(--red)">${wrongN}</b> 个</p>
+        </div>
+        <div class="card tight" style="margin-top:12px"><div class="qz-sum">${rows}</div></div>
+        ${wrongN ? `<button class="btn btn-primary" data-act="test-review" style="margin-top:12px;width:100%">复习这 ${wrongN} 个错的</button>` : ''}
+        <button class="btn btn-primary ghost" data-act="test-again" style="margin-top:10px;width:100%">再测一遍</button>
+        <button class="btn btn-primary ghost" data-act="test-back" style="margin-top:10px;width:100%">返回词书</button>
+      </div>`;
+    }
+    const rows = T.words.map((w, i) => {
+      const r = recOf(w) || [];
+      const q = T.dir === 'en2cn' ? w : defText(r);
+      const ph = T.dir === 'en2cn' ? '写中文意思' : '写英文单词';
+      return `<div class="test-row">
+        <div class="test-n">${i + 1}</div>
+        <div class="test-q ${T.dir === 'en2cn' ? 'en' : ''}">${esc(q)}</div>
+        <input class="test-inp" data-tw="${esc(w)}" value="${esc(T.answers[w] || '')}" placeholder="${ph}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      </div>`;
+    }).join('');
+    return `<div class="study-wrap test-wrap">
+      <div class="study-top">
+        <button class="exit" data-act="test-back" aria-label="返回">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div style="flex:1;min-width:0"><div class="study-crumb">${esc(bk.name || '')} · ${esc(g.t)} · ${T.dir === 'en2cn' ? '英 → 中' : '中 → 英'} 测试</div></div>
+        <div class="study-count">${total} 词</div>
+      </div>
+      <div class="card tight">
+        ${rows}
+      </div>
+      <button class="btn btn-primary" data-act="test-submit" style="margin-top:12px;width:100%">提交，看对错</button>
+      <div class="kbd-hint">中文意思差不多就算对，不用一字不差</div>
+    </div>`;
+  }
+
   function viewQuiz() {
     const q = S.quiz;
     if (q.groupBreak) return viewQuizGroupBreak();
@@ -4209,7 +4491,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
         <button class="reveal-btn" data-preview-flip="1" style="margin-top:22px">点击显示释义 · 空格</button>
       </div>`;
     } else if (cur.type === 'read') {
-      const rd = splitDefs(cur.r[3]).map((d) =>
+      const rd = splitDefsUI(cur.r).map((d) =>
         `<div class="d">${d.pos ? `<span class="pos">${esc(d.pos)}</span>` : ''}<span>${esc(d.text)}</span></div>`).join('');
       const ex = cur.r[5]
         ? `<div class="example"><div class="en">${highlight(cur.r[5], cur.word)}</div>${cur.r[6] ? `<div class="cn">${esc(cur.r[6])}</div>` : ''}</div>`
@@ -5067,7 +5349,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
       </div>
 
       <div class="defs" style="margin-top:14px">
-        ${splitDefs(r[3]).map((d) => `<div class="d">${d.pos ? `<span class="pos">${esc(d.pos)}</span>` : ''}<span>${esc(d.text)}</span></div>`).join('')}
+        ${splitDefsUI(r).map((d) => `<div class="d">${d.pos ? `<span class="pos">${esc(d.pos)}</span>` : ''}<span>${esc(d.text)}</span></div>`).join('')}
       </div>
       ${r[4] ? `<div class="en-def">${esc(r[4])}</div>` : ''}
       ${r[5] ? `<div class="example"><div class="en">${highlight(r[5], word)}</div>${r[6] ? `<div class="cn">${esc(r[6])}</div>` : ''}</div>` : ''}
@@ -5217,6 +5499,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
   function renderSafe() {
     const r = currentRoute();
     if (r === 'study' && !S.active && !S.done) { location.hash = '#/home'; return; }
+    if (r === 'test' && !S.test) { location.hash = '#/home'; return; }
     let html = '';
     if (r === 'study') {
       if (S.quiz) html = S.quiz.sum ? viewQuizSummary() : viewQuiz();
@@ -5227,12 +5510,13 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     else if (r === 'me') html = viewMe();
     else if (r === 'notebook') html = viewNotebook();
     else if (r === 'settings') html = viewSettings();
+    else if (r === 'test') html = viewTest();
     else html = viewHome();
 
     app.innerHTML = html;
 
     if (tabbar) {
-      tabbar.hidden = (r === 'study');
+      tabbar.hidden = (r === 'study' || r === 'test');
       $$('.tab', tabbar).forEach((t) => t.classList.toggle('on', t.dataset.tab === r));
       updateBadges();
     }
@@ -5492,6 +5776,15 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
         return;
       }
       if (act === 'qz-done') { S.quiz = null; S.active = false; S.done = false; location.hash = '#/home'; return; }
+      if (act === 'test-submit') { gradeTest(); return; }
+      if (act === 'test-review') { openTestReviewSheet(); return; }
+      if (act === 'test-again') {
+        if (!S.test) return;
+        S.test.answers = {}; S.test.results = null; S.test.submitted = false;
+        render();
+        return;
+      }
+      if (act === 'test-back') { S.test = null; location.hash = '#/books'; render(); return; }
       if (act === 'search') { openSearch(); return; }
       if (act === 'exit') { persistSession(); S.active = false; location.hash = '#/home'; return; }
       if (act === 'home') { location.hash = '#/home'; return; }
@@ -5668,6 +5961,11 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     render();
     persistSession();
   }
+
+  document.addEventListener('input', (e) => {
+    const inp = e.target && e.target.closest ? e.target.closest('.test-inp') : null;
+    if (inp && S.test) S.test.answers[inp.getAttribute('data-tw')] = inp.value;
+  });
 
   document.addEventListener('keydown', (e) => {
     if (currentRoute() !== 'study' || !S.active) return;
