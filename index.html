@@ -3938,14 +3938,24 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     const r = word ? recOf(word) : null;
     if (!r) { q.cur = null; return null; }
     const type = qzType();
+    // 背单词卡片一出现，先放一遍录音（「中→英」「拼写」会泄露答案，不放）
+    const autoSay = () => {
+      if (B.state.settings.autoAudio === 'off') return false;
+      if (type !== 'read' && type !== 'en2cn') return false;
+      const ac = B.state.settings.accent === 'uk' ? 'uk' : 'us';
+      setTimeout(() => AUD.play(word, ac), 90);
+      return true;
+    };
     if (type === 'read') {
       q.cur = { idx: q.idx, word: word, r: r, type: type, opts: [], ans: -1 };
+      q.cur.autoSpoken = autoSay();
       return q.cur;
     }
     const correct = type === 'cn2en' ? word : defText(r);
     const opts = [correct].concat(qzDistract(correct, qzPosOf(r), type !== 'cn2en'));
     qzShuffle(opts);
     q.cur = { idx: q.idx, word: word, r: r, type: type, opts: opts, ans: opts.indexOf(correct) };
+    q.cur.autoSpoken = autoSay();
     if (type === 'listen') {
       const w = word;
       setTimeout(() => AUD.play(w, B.state.settings.accent === 'uk' ? 'uk' : 'us'), 80);
@@ -5321,7 +5331,7 @@ window.BBB_BOOKS=[{"code":"sat","name":"SAT 核心词汇","sub":"美国高考核
     if (pvFlip && S.quiz && S.quiz.cur && S.quiz.cur.type === 'read' && !S.quiz.cur.flipped) {
       S.quiz.cur.flipped = true;
       render();
-      if (B.state.settings.autoAudio === 'after') AUD.play(S.quiz.cur.word, B.state.settings.accent === 'uk' ? 'uk' : 'us');
+      if (B.state.settings.autoAudio === 'after' && !S.quiz.cur.autoSpoken) AUD.play(S.quiz.cur.word, B.state.settings.accent === 'uk' ? 'uk' : 'us');
       return;
     }
 
